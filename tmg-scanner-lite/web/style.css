@@ -1,0 +1,15 @@
+:root { color-scheme: light dark; --line: #8886; --high: #c62828; --medium: #b26a00; --quiet: #777; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 60rem; margin: auto; padding: 2rem 1rem; }
+input, select, button { font: inherit; padding: .4rem .6rem; }
+form, .filters { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin: 1rem 0; }
+form[hidden] { display: none; }
+ul { list-style: none; padding: 0; }
+#findings li { border-top: 1px solid var(--line); padding: 1rem 0; }
+#findings h3 { margin: 0; font-size: 1rem; }
+#findings p { margin: .25rem 0; }
+.badge { color: #fff; background: var(--quiet); border-radius: 4px; padding: .1rem .4rem; margin-right: .5rem; font-size: .8rem; }
+.badge.high { background: var(--high); }
+.badge.medium { background: var(--medium); }
+code { overflow-wrap: anywhere; }
+pre { overflow-x: auto; background: #8882; padding: .6rem; margin: .5rem 0; }

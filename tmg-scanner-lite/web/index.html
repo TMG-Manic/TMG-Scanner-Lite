@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Resource scanner</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Resource scanner</h1>
+    <p>These are things to check, not proof of a problem. No findings does not mean a server is safe.</p>
+    <form id="login">
+      <label for="token">Scanner token</label>
+      <input id="token" type="password" autocomplete="off" required>
+      <button>Show report</button>
+    </form>
+    <p id="status" role="status"></p>
+    <section id="report" hidden>
+      <div class="filters">
+        <label>Severity
+          <select id="severity">
+            <option value="">All</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+            <option value="info">Info</option>
+          </select>
+        </label>
+        <label>Search <input id="search" type="search"></label>
+      </div>
+      <ul id="findings"></ul>
+      <h2>Not checked</h2>
+      <ul id="skipped"></ul>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "rulesVersion": "0.1.0",
+  "rules": [
+    {
+      "id": "remote-code",
+      "severity": "high",
+      "languages": ["lua"],
+      "target": "code",
+      "pattern": "(?<![\\w.:])(?:load|loadstring)\\s*\\(",
+      "alsoInFile": "\\bPerformHttpRequest\\b",
+      "title": "File makes web requests and also runs code from text",
+      "why": "Downloading code and running it is the most common backdoor design. Some legitimate loaders do it too.",
+      "fix": "Check whether the text being run comes from the web request. If it does, remove the resource unless you fully trust the source."
+    },
+    {
+      "id": "dynamic-code-lua",
+      "severity": "medium",
+      "languages": ["lua"],
+      "target": "code",
+      "pattern": "(?<![\\w.:])(?:load|loadstring)\\s*\\(",
+      "notInFile": "\\bPerformHttpRequest\\b",
+      "title": "Runs code from text",
+      "why": "This can hide what a script does. Frameworks and libraries also use it to load their own modules.",
+      "fix": "Find out where the text comes from. Loading a file from a known resource is normal; decoding a scrambled string is not."
+    },
+    {
+      "id": "dynamic-code-js",
+      "severity": "medium",
+      "languages": ["js"],
+      "target": "code",
+      "pattern": "(?<![\\w.$])eval\\s*\\(|\\bnew\\s+Function\\s*\\(|\\bvm\\s*\\.\\s*run\\w*\\s*\\(",
+      "title": "Runs code from text",
+      "why": "This can hide what a script does. Some bundled libraries use it legitimately.",
+      "fix": "Find out where the text comes from."
+    },
+    {
+      "id": "system-command-lua",
+      "severity": "high",
+      "languages": ["lua"],
+      "target": "code",
+      "pattern": "\\bos\\s*\\.\\s*execute\\s*\\(|\\bio\\s*\\.\\s*popen\\s*\\(",
+      "title": "Runs a program on the host machine",
+      "why": "Game scripts rarely need to run system commands.",
+      "fix": "Check what command is run and whether players can influence it."
+    },
+    {
+      "id": "system-command-js",
+      "severity": "high",
+      "languages": ["js"],
+      "sides": ["server", "shared", "unknown"],
+      "target": "text",
+      "pattern": "\\brequire\\s*\\(\\s*['\"](?:node:)?child_process['\"]\\s*\\)|\\bfrom\\s+['\"](?:node:)?child_process['\"]",
+      "title": "Can run programs on the host machine",
+      "why": "Game scripts rarely need this. Build tools such as yarn and webpack do.",
+      "fix": "Check what is run and whether players can influence it."
+    },
+    {
+      "id": "escaped-string",
+      "severity": "high",
+      "languages": ["lua", "js"],
+      "target": "text",
+      "pattern": "(?:\\\\x[0-9a-fA-F]{2}){8,}|(?:\\\\[0-9]{2,3}){10,}",
+      "title": "Text hidden behind character codes",
+      "why": "Readable text written as character codes is a common way to hide a web address or a command. Bundled JavaScript libraries sometimes contain harmless character tables.",
+      "fix": "Decode the string without running it and see what it says."
+    },
+    {
+      "id": "encoded-blob",
+      "severity": "medium",
+      "languages": ["lua", "js"],
+      "target": "text",
+      "pattern": "(?<!base64,)(?<![A-Za-z0-9+/=])[A-Za-z0-9+/]{400,}={0,2}",
+      "title": "Large encoded block of text",
+      "why": "This may be hidden code. It may also be an embedded image or font.",
+      "fix": "Work out what the block is before trusting the file."
+    },
+    {
+      "id": "permission-change",
+      "severity": "high",
+      "languages": ["lua", "js"],
+      "sides": ["server", "shared", "unknown"],
+      "target": "text",
+      "pattern": "\\bExecuteCommand\\s*\\([^\\n]{0,80}\\b(?:add_ace|add_principal|rcon_password)\\b",
+      "title": "Changes server permissions",
+      "why": "This can give someone admin access. Frameworks and admin menus also do this on purpose.",
+      "fix": "Confirm that this resource is supposed to manage permissions and check who it grants them to."
+    },
+    {
+      "id": "sql-concat-lua",
+      "severity": "high",
+      "languages": ["lua"],
+      "sides": ["server", "shared", "unknown"],
+      "target": "text",
+      "pattern": "(?:\\bMySQL(?:\\s*\\.\\s*\\w+)+|\\boxmysql(?:['\"]\\s*\\])?\\s*:\\s*\\w+)\\s*\\(\\s*(?:\"[^\"\\n]*\"|'[^'\\n]*')\\s*\\.\\.",
+      "title": "Database query built by joining text",
+      "why": "If a player controls the joined value, they may be able to read or change your database.",
+      "fix": "Use ? placeholders and pass the values separately."
+    },
+    {
+      "id": "sql-concat-js",
+      "severity": "high",
+      "languages": ["js"],
+      "sides": ["server", "shared", "unknown"],
+      "target": "text",
+      "pattern": "\\b(?:MySQL|oxmysql)(?:\\s*\\.\\s*\\w+)+\\s*\\(\\s*(?:`[^`]{0,2000}\\$\\{|\"[^\"\\n]*\"\\s*\\+|'[^'\\n]*'\\s*\\+)",
+      "title": "Database query built by joining text",
+      "why": "If a player controls the joined value, they may be able to read or change your database.",
+      "fix": "Use ? placeholders and pass the values separately."
+    },
+    {
+      "id": "exposed-webhook",
+      "severity": "high",
+      "languages": ["lua", "js"],
+      "sides": ["client", "shared"],
+      "target": "text",
+      "pattern": "https?://(?:\\w+\\.)?discord(?:app)?\\.com/api/webhooks/\\d+/[\\w-]+",
+      "title": "Discord webhook in a file sent to players",
+      "why": "Players can read client and shared files, then post to your Discord with this address.",
+      "fix": "Delete the webhook in Discord, create a new one, and keep it in a server-only file."
+    },
+    {
+      "id": "web-request",
+      "severity": "info",
+      "languages": ["lua"],
+      "target": "code",
+      "pattern": "\\bPerformHttpRequest(?:Await)?\\s*\\(",
+      "title": "Makes a web request",
+      "why": "This is normal for Discord logs and update checks. It is listed so that you can check the destination.",
+      "fix": "Confirm that you recognise the address."
+    }
+  ]
+}
